@@ -222,6 +222,13 @@ body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);ove
 .pi-amt{font-size:14px;font-weight:800;color:var(--amber);margin-left:auto;}
 .pi-pay-btn{background:var(--green);color:#fff;border:none;border-radius:9px;padding:6px 14px;font-family:'Tajawal',sans-serif;font-size:12px;font-weight:700;cursor:pointer;}
 .pi-paid-lbl{font-size:11px;color:var(--green);font-weight:700;display:flex;align-items:center;gap:3px;}
+/* قائمة منسدلة للفواتير المدفوعة */
+.pi-acc-hdr{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--green-bg);color:var(--green);font-size:12px;font-weight:700;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;}
+.pi-acc-title{flex:1;}
+.pi-acc-count{background:var(--green);color:#fff;border-radius:10px;min-width:20px;padding:1px 7px;text-align:center;font-size:11px;}
+.pi-acc-sum{font-size:12px;font-weight:800;}
+.pi-acc-arrow{font-size:14px;transition:transform .2s;}
+.pi-acc-hdr.open .pi-acc-arrow{transform:rotate(180deg);}
 
 /* ── FORM ── */
 .fsec{margin-bottom:18px;}
@@ -1729,17 +1736,26 @@ function setPayFilter(f,btn){
   renderPay();
 }
 
+// حالة فتح/إغلاق قسم "الفواتير المدفوعة" لكل مشترك (مغلق افتراضياً)
+let openPaidInv={};
+function togglePaidInv(id){openPaidInv[id]=!openPaidInv[id];renderPay();}
+
 function renderPay(){
-  const total=subs.reduce((a,s)=>a+subTotalAmt(s),0);
-  const paid=subs.reduce((a,s)=>a+subPaidAmt(s),0);
+  // المشتركون النشطون فقط (المؤرشفون لا يظهرون هنا، مثل لوحة التحكم والتقارير)
+  const act=subs.filter(s=>!s.archived);
+  const total=act.reduce((a,s)=>a+subTotalAmt(s),0);
+  const paid=act.reduce((a,s)=>a+subPaidAmt(s),0);
   document.getElementById('pt-total').textContent=total.toFixed(2)+' ₪';
   document.getElementById('pt-paid').textContent=paid.toFixed(2)+' ₪';
   document.getElementById('pt-remain').textContent=(total-paid).toFixed(2)+' ₪';
 
-  let list=subs;
-  if(payFilter==='due') list=subs.filter(s=>subOwed(s)>0&&subPaidAmt(s)===0);
-  else if(payFilter==='partial') list=subs.filter(s=>subOwed(s)>0&&subPaidAmt(s)>0);
-  else if(payFilter==='done') list=subs.filter(s=>subOwed(s)===0&&(s.invoices||[]).length>0);
+  // تنظيف حالة الفتح لمشتركين لم يعودوا موجودين
+  Object.keys(openPaidInv).forEach(k=>{if(!subs.some(s=>s.id===k))delete openPaidInv[k];});
+
+  let list=act;
+  if(payFilter==='due') list=act.filter(s=>subOwed(s)>0&&subPaidAmt(s)===0);
+  else if(payFilter==='partial') list=act.filter(s=>subOwed(s)>0&&subPaidAmt(s)>0);
+  else if(payFilter==='done') list=act.filter(s=>subOwed(s)===0&&(s.invoices||[]).length>0);
 
   const el=document.getElementById('pay-list');
   if(!list.length){el.innerHTML=`<div class="empty"><div class="empty-ico">🎉</div><h3>${payFilter==='done'?'لا يوجد مسددون بعد':'لا توجد نتائج'}</h3></div>`;return;}
@@ -1781,9 +1797,17 @@ function renderPay(){
           </div>`;
         }).join('')}
       </div>`:''}
-      ${paidInvs.length?`<div class="pay-invoices">
-        <div style="padding:7px 14px;font-size:11px;font-weight:700;color:var(--green);background:var(--green-bg);">✅ فواتير مدفوعة</div>
-        ${paidInvs.map(inv=>{
+      ${paidInvs.length?(()=>{
+        const isOpen=!!openPaidInv[s.id];
+        const paidSum=paidInvs.reduce((a,inv)=>a+calcInv(inv,p,s).amt,0);
+        return `<div class="pay-invoices">
+        <div class="pi-acc-hdr${isOpen?' open':''}" onclick="togglePaidInv('${s.id}')" role="button" aria-expanded="${isOpen}">
+          <span class="pi-acc-title">✅ فواتير مدفوعة</span>
+          <span class="pi-acc-count">${paidInvs.length}</span>
+          <span class="pi-acc-sum">${paidSum.toFixed(2)} ₪</span>
+          <span class="pi-acc-arrow">▾</span>
+        </div>
+        ${isOpen?paidInvs.map(inv=>{
           const ib=calcInv(inv,p,s);
           return `<div class="pi-row">
             <span class="pi-week">${inv.week}</span>
@@ -1791,8 +1815,8 @@ function renderPay(){
             <span class="pi-amt" style="color:var(--green);">${ib.amt.toFixed(2)} ₪</span>
             <span class="pi-paid-lbl">✓ مدفوع</span>
           </div>`;
-        }).join('')}
-      </div>`:''}
+        }).join(''):''}
+      </div>`;})():''}
     </div>`;
   }).join('');
 }
@@ -2035,7 +2059,12 @@ function unarchiveSub(id){
 function delSub(id){
   const s=subs.find(x=>x.id===id);
   if(!s||!confirm(`حذف "${s.name}" نهائياً؟\nلا يمكن التراجع عن هذا الإجراء.`))return;
-  subs=subs.filter(x=>x.id!==id);save();cm('mSubDetails');renderAll();toast('🗑️ تم الحذف نهائياً');
+  subs=subs.filter(x=>x.id!==id);
+  // تنظيف أي حالة مرتبطة بالمشترك المحذوف (الدفع، التفاصيل، القوائم المفتوحة)
+  delete openHist[id];delete openDetails[id];delete openPaidInv[id];
+  if(detailSubId===id)detailSubId=null;
+  if(paySubId===id){paySubId=null;cm('mPay');}
+  save();cm('mSubDetails');renderAll();toast('🗑️ تم الحذف نهائياً من المشتركين والدفع');
 }
 
 // ── SMS ──
