@@ -698,6 +698,11 @@ body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);ove
     <input type="number" class="fc" id="f-cmin" step="0.01" min="0" placeholder="اتركه فارغاً لاستخدام الحد الافتراضي">
     <div style="font-size:12px;color:var(--text3);padding:3px 0;">الحد الافتراضي العام: <strong id="gMinNote">0</strong> ك.و.س</div>
   </div>
+  <div class="fsec">
+    <div class="fsec-title">💧 اشتراك المياه (اختياري)</div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);margin-bottom:8px;"><input type="checkbox" id="f-water" style="width:18px;height:18px;" onchange="document.getElementById('f-water-row').style.display=this.checked?'block':'none';updAddCalc();"> لهذا المشترك اشتراك مياه بالإضافة للكهرباء</label>
+    <div id="f-water-row" style="display:none;"><input type="number" class="fc" id="f-water-amt" min="0" step="0.01" placeholder="مبلغ استهلاك المياه ₪ لأول فاتورة (مثال: 50)"></div>
+  </div>
   <button class="btn-main" onclick="addSub()">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
     إضافة المشترك
@@ -743,6 +748,15 @@ body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);ove
     <button class="btn-sec" style="margin-top:0;margin-bottom:14px;" onclick="openTplEdit('normal')">
       ✏️ تعديل صيغة رسالة الفاتورة
     </button>
+    <div id="sms-water-box" style="display:none;">
+      <div class="sms-prev" style="border-color:#90caf9;">
+        <div class="sms-prev-lbl" style="color:#1565c0;">💧 نموذج رسالة مشتركي (كهرباء + مياه)</div>
+        <div class="sms-prev-txt" id="sms-prev-water"></div>
+      </div>
+      <button class="btn-sec" style="margin-top:0;margin-bottom:14px;color:#1565c0;" onclick="openTplEdit('water')">
+        ✏️ تعديل صيغة رسالة الكهرباء + المياه
+      </button>
+    </div>
     <div class="sec-hdr">إرسال فردي</div>
     <div id="sms-indiv-normal"></div>
   </div>
@@ -803,6 +817,7 @@ body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);ove
     <div class="fg"><label class="fl">الجوال</label><input type="tel" class="fc" id="e-phone" style="direction:ltr;text-align:right;"></div>
     <div class="fg"><label class="fl">سعر خاص ₪ (اتركه فارغاً للافتراضي)</label><input type="number" class="fc" id="e-cprice" step="0.01" min="0" placeholder="مثال: 0.70"></div>
     <div class="fg"><label class="fl">حد أدنى خاص ك.و.س (اتركه فارغاً للافتراضي)</label><input type="number" class="fc" id="e-cmin" step="0.01" min="0" placeholder="مثال: 1"></div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#1565c0;margin:4px 0 10px;"><input type="checkbox" id="e-water" style="width:18px;height:18px;" onchange="document.querySelectorAll('.ei-water-wrap').forEach(el=>el.style.display=this.checked?'block':'none');"> 💧 لديه اشتراك مياه</label>
     <div class="fsec-title" style="margin-top:10px;">تعديل الفواتير (لتصحيح الأخطاء)</div>
     <div id="e-invoices"></div>
     <button class="btn-main" onclick="saveEdit()">
@@ -824,6 +839,7 @@ body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);ove
       <div class="fg"><label class="fl">القراءة السابقة</label><input type="number" class="fc" id="inv-prev" placeholder="0" min="0" oninput="updInvCalc()"></div>
       <div class="fg"><label class="fl">القراءة الحالية</label><input type="number" class="fc" id="inv-curr" placeholder="0" min="0" oninput="updInvCalc()"></div>
     </div>
+    <div class="fg" id="inv-water-row" style="display:none;"><label class="fl">💧 مبلغ استهلاك المياه ₪ (قيمة بالشيكل، بدون كيلوات)</label><input type="number" class="fc" id="inv-water" placeholder="مثال: 50" min="0" step="0.01" oninput="updInvCalc()"></div>
     <div style="background:var(--bg);border-radius:11px;padding:10px 13px;margin-bottom:10px;font-size:13px;color:var(--text2);">
       المبلغ المحسوب: <strong id="inv-calc" style="color:var(--navy);font-size:18px;">0 ₪</strong>
     </div>
@@ -875,6 +891,7 @@ body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);ove
     <div style="font-size:12px;color:var(--text2);background:var(--bg);padding:10px 12px;border-radius:10px;margin-bottom:10px;line-height:1.9;">
       المتغيرات المتاحة:<br>
       <code>{name}</code> الاسم — <code>{prev}</code> القراءة السابقة — <code>{curr}</code> القراءة الحالية — <code>{cons}</code> الاستهلاك — <code>{week}</code> الأسبوع — <code>{owed}</code> المبلغ المستحق — <code>{accumulated}</code> المتراكم السابق<br>
+      <span id="mTpl-water-vars" style="display:none;"><code>{elecAmt}</code> مبلغ الكهرباء — <code>{waterAmt}</code> مبلغ المياه — <code>{invTotal}</code> إجمالي الفاتورة — <code>{owedLine}</code> سطر المستحق (يظهر عند وجود متأخر/رصيد)<br></span>
       <span id="mTpl-extra-vars" style="display:none;"><code>{unpaidCount}</code> عدد الفواتير المعلقة — <code>{unpaidWeeks}</code> قائمة الفترات المعلقة</span>
     </div>
     <div class="fg"><textarea class="sms-edit-area" id="tpl-edit-text" style="min-height:220px;"></textarea></div>
@@ -941,6 +958,9 @@ body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);ove
       </button>
       <button class="ab ab-edit" onclick="msdAction('openEdit')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4z"/></svg>
+      </button>
+      <button class="ab" style="color:#1565c0;border-color:rgba(21,101,192,.25);" onclick="msdWaterToggle()" id="msd-water-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>
       </button>
       <button class="ab" style="color:var(--amber);border-color:rgba(240,165,0,.2);" onclick="msdArchiveToggle()" id="msd-archive-btn">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
@@ -1285,6 +1305,7 @@ function enterApp(user,data){
 // ── PRICES & CALCS ──
 function price(s){return(s.customPrice&&s.customPrice>0)?s.customPrice:gp;}
 function minKw(s){return(s&&s.customMin!=null&&s.customMin>=0)?s.customMin:gMin;}
+function waterTag(s){return s&&s.hasWater?`<span class="ctag" style="background:#e3f2fd;color:#1565c0;">💧 مياه</span>`:'';}
 function minBadge(ib){return ib.minApplied?` <span title="تم تطبيق الحد الأدنى للاستهلاك" style="font-size:10px;background:#fff3cd;color:#8a6d00;padding:1px 5px;border-radius:5px;font-weight:700;">⚠️ حد أدنى</span>`:'';}
 function calcInv(inv,p,s){
   const c=Math.max(0,(inv.currReading||0)-(inv.prevReading||0));
@@ -1294,8 +1315,11 @@ function calcInv(inv,p,s){
   const minC=(typeof inv.minAtTime==='number'&&inv.minAtTime>=0)?inv.minAtTime:(s?minKw(s):0);
   // إذا الاستهلاك الفعلي أقل من الحد الأدنى، يُحسب المبلغ على أساس الحد الأدنى
   const billC=(minC>0&&cR<minC)?minC:cR;
-  const amt=parseFloat((billC*usedPrice).toFixed(2)); // المبلغ بمنزلتين عشريتين بدون تقريب للأعلى
-  return{cons:cR,amt,billCons:billC,minApplied:(minC>0&&cR<minC),priceUsed:usedPrice};
+  const elecAmt=parseFloat((billC*usedPrice).toFixed(2)); // مبلغ الكهرباء بمنزلتين عشريتين بدون تقريب للأعلى
+  // 💧 مبلغ المياه (قيمة مالية بالشيكل فقط، بدون كيلوات) — يُضاف للإجمالي
+  const waterAmt=Math.max(0,parseFloat(inv.waterAmt)||0);
+  const amt=parseFloat((elecAmt+waterAmt).toFixed(2)); // الإجمالي = كهرباء + مياه
+  return{cons:cR,amt,elecAmt,waterAmt,billCons:billC,minApplied:(minC>0&&cR<minC),priceUsed:usedPrice};
 }
 function invPaidAmt(inv,p,s){const amt=calcInv(inv,p,s).amt;if(inv.paid)return amt;return Math.min(inv.paidAmount||0,amt);}
 function subCredit(s){return Math.max(0,s.credit||0);}
@@ -1568,7 +1592,7 @@ function buildSC(s,showSMS=true){
   const owed=subOwed(s);
   const invs=s.invoices||[];
   const unpaidN=invs.filter(i=>!i.paid).length;
-  const priceTag=(s.customPrice&&s.customPrice>0)?`<span class="ctag">⭐${s.customPrice}₪</span>`:'';
+  const priceTag=waterTag(s)+((s.customPrice&&s.customPrice>0)?`<span class="ctag">⭐${s.customPrice}₪</span>`:'');
 
   let bc='b-ok',bt='✓ مسدد';
   if(unpaidN===1){bc='b-due';bt='⏳ معلق';}
@@ -1600,7 +1624,7 @@ function renderSubDetails(){
   const last=invs.length?invs[invs.length-1]:null;
   const owed=subOwed(s);
   const unpaidN=invs.filter(i=>!i.paid).length;
-  const priceTag=(s.customPrice&&s.customPrice>0)?`<span class="ctag">⭐${s.customPrice}₪</span>`:'';
+  const priceTag=waterTag(s)+((s.customPrice&&s.customPrice>0)?`<span class="ctag">⭐${s.customPrice}₪</span>`:'');
 
   let bc='b-ok',bt='✓ مسدد';
   if(unpaidN===1){bc='b-due';bt='⏳ معلق';}
@@ -1617,7 +1641,10 @@ function renderSubDetails(){
     <div class="sc-total">
       <span class="sc-total-lbl">آخر فاتورة — ${last.week}</span>
       <span class="sc-total-val" style="color:${last.paid?'var(--green)':'var(--amber)'}">${lb.amt.toFixed(2)} ₪</span>
-    </div>`;
+    </div>${lb.waterAmt>0?`<div class="sc-total" style="background:#e3f2fd;">
+      <span class="sc-total-lbl" style="color:#1565c0;">⚡ كهرباء ${lb.elecAmt.toFixed(2)} ₪ + 💧 مياه</span>
+      <span class="sc-total-val" style="color:#1565c0;">${lb.waterAmt.toFixed(2)} ₪</span>
+    </div>`:''}`;
     if(owed>0){
       const credit=subCredit(s);
       totalRow=`<div class="sc-total" style="background:var(--red-bg);">
@@ -1663,6 +1690,7 @@ function renderSubDetails(){
           <div style="flex:1;min-width:0;">
             <div class="inv-week">${inv.week}</div>
             <div class="inv-read">${inv.prevReading} ← ${inv.currReading} | ${ib.cons.toFixed(2)} ك.و.س${minBadge(ib)}</div>
+            ${ib.waterAmt>0?`<div style="font-size:11px;color:#1565c0;">💧 مياه: ${ib.waterAmt.toFixed(2)} ₪ (كهرباء ${ib.elecAmt.toFixed(2)} ₪)</div>`:''}
             ${inv.notes?`<div style="font-size:11px;color:var(--text2);margin-top:2px;">📝 ${inv.notes}</div>`:''}
             ${inv.paidAmount>0&&!inv.paid?`<div style="font-size:11px;color:var(--green);">دُفع جزئياً: ${inv.paidAmount.toFixed(2)} ₪</div>`:''}
           </div>
@@ -1683,6 +1711,12 @@ function renderSubDetails(){
   document.getElementById('msd-badge').innerHTML=s.archived
     ?`<span class="badge" style="background:var(--amber-bg);color:var(--amber);">📦 مؤرشف</span>`
     :`<span class="badge ${bc}">${bt}</span>`;
+  const wBtn=document.getElementById('msd-water-btn');
+  if(wBtn){
+    wBtn.title=s.hasWater?'إلغاء اشتراك المياه':'تفعيل اشتراك المياه';
+    wBtn.style.background=s.hasWater?'#1565c0':'none';
+    wBtn.style.color=s.hasWater?'#fff':'#1565c0';
+  }
   const archBtn=document.getElementById('msd-archive-btn');
   if(archBtn){
     archBtn.title=s.archived?'إعادة تفعيل':'أرشفة';
@@ -1696,6 +1730,12 @@ function msdAction(fn){
   const id=detailSubId;
   cm('mSubDetails');
   window[fn](id);
+}
+function msdWaterToggle(){
+  const s=subs.find(x=>x.id===detailSubId);if(!s)return;
+  s.hasWater=!s.hasWater;
+  save();renderAll();renderSubDetails();
+  toast(s.hasWater?'💧 تم تفعيل اشتراك المياه لـ '+s.name:'تم إلغاء اشتراك المياه لـ '+s.name);
 }
 function msdArchiveToggle(){
   const s=subs.find(x=>x.id===detailSubId);if(!s)return;
@@ -1913,6 +1953,8 @@ function openInv(id){
   document.getElementById('inv-prev').value=last?last.currReading:'';
   document.getElementById('inv-curr').value='';
   document.getElementById('inv-calc').textContent='0 ₪';
+  document.getElementById('inv-water').value='';
+  document.getElementById('inv-water-row').style.display=s.hasWater?'block':'none';
   document.getElementById('inv-week-date').value=todayISO();
   document.getElementById('mInv').classList.add('on');
 }
@@ -1922,7 +1964,8 @@ function updInvCalc(){
   const s=subs.find(x=>x.id===invSubId);
   if(!s)return;
   const cons=Math.max(0,cr-pr);
-  document.getElementById('inv-calc').textContent=(cons*price(s)).toFixed(2)+' ₪';
+  const w=s.hasWater?Math.max(0,parseFloat(document.getElementById('inv-water').value)||0):0;
+  document.getElementById('inv-calc').textContent=(cons*price(s)+w).toFixed(2)+' ₪'+(w>0?` (كهرباء ${(cons*price(s)).toFixed(2)} + مياه ${w.toFixed(2)})`:'');
 }
 function saveInv(){
   const dateVal=document.getElementById('inv-week-date').value;
@@ -1934,7 +1977,8 @@ function saveInv(){
   const s=subs.find(x=>x.id===invSubId);if(!s)return;
   if(!s.invoices)s.invoices=[];
   const week=weekLabelFromDate(dateVal);
-  s.invoices.push({id:Date.now().toString(),week,weekDate:dateVal,prevReading:prev,currReading:curr,paid:false,notes,priceAtTime:price(s),minAtTime:minKw(s)});
+  const waterAmt=s.hasWater?Math.max(0,parseFloat(document.getElementById('inv-water').value)||0):0;
+  s.invoices.push({id:Date.now().toString(),week,weekDate:dateVal,prevReading:prev,currReading:curr,paid:false,notes,priceAtTime:price(s),minAtTime:minKw(s),waterAmt});
   document.getElementById('inv-notes').value='';
   save();cm('mInv');renderAll();toast(`✅ تمت إضافة الفاتورة لـ ${s.name}`);
 }
@@ -1955,10 +1999,13 @@ function addSub(){
   let cmin=null;
   {const vm=parseFloat(document.getElementById('f-cmin').value);if(!isNaN(vm)&&vm>=0)cmin=vm;}
   const week=weekLabelFromDate(dateVal);
-  const inv={id:Date.now().toString(),week,weekDate:dateVal,prevReading:prev,currReading:curr,paid:false,priceAtTime:(cp&&cp>0)?cp:gp,minAtTime:(cmin!=null&&cmin>=0)?cmin:gMin};
-  subs.push({id:Date.now().toString(),name,phone,customPrice:cp,customMin:cmin,invoices:[inv]});
+  const hasWater=document.getElementById('f-water').checked;
+  const waterAmt=hasWater?Math.max(0,parseFloat(document.getElementById('f-water-amt').value)||0):0;
+  const inv={id:Date.now().toString(),week,weekDate:dateVal,prevReading:prev,currReading:curr,paid:false,priceAtTime:(cp&&cp>0)?cp:gp,minAtTime:(cmin!=null&&cmin>=0)?cmin:gMin,waterAmt};
+  subs.push({id:Date.now().toString(),name,phone,customPrice:cp,customMin:cmin,hasWater,invoices:[inv]});
   save();
-  ['f-name','f-phone','f-prev','f-curr','f-cprice','f-cmin'].forEach(i=>document.getElementById(i).value='');
+  ['f-name','f-phone','f-prev','f-curr','f-cprice','f-cmin','f-water-amt'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('f-water').checked=false;document.getElementById('f-water-row').style.display='none';
   document.getElementById('f-week-date').value=todayISO();
   updAddCalc();
   toast(`✅ تمت إضافة ${name}`);sw('subs');
@@ -1972,12 +2019,14 @@ function updAddCalc(){
   const minC=(!isNaN(cmin)&&cmin>=0)?cmin:gMin;
   const cons=Math.max(0,cr-pr);
   const billCons=(minC>0&&cons<minC)?minC:cons;
-  document.getElementById('f-calc').textContent=(billCons*p).toFixed(2)+' ₪';
+  const w=document.getElementById('f-water').checked?Math.max(0,parseFloat(document.getElementById('f-water-amt').value)||0):0;
+  document.getElementById('f-calc').textContent=(billCons*p+w).toFixed(2)+' ₪';
 }
 document.getElementById('f-prev').addEventListener('input',updAddCalc);
 document.getElementById('f-curr').addEventListener('input',updAddCalc);
 document.getElementById('f-cprice').addEventListener('input',updAddCalc);
 document.getElementById('f-cmin').addEventListener('input',updAddCalc);
+document.getElementById('f-water-amt').addEventListener('input',updAddCalc);
 
 // ── EDIT ──
 function openEdit(id){
@@ -1987,6 +2036,7 @@ function openEdit(id){
   document.getElementById('e-phone').value=s.phone;
   document.getElementById('e-cprice').value=(s.customPrice&&s.customPrice>0)?s.customPrice:'';
   document.getElementById('e-cmin').value=(s.customMin!=null&&s.customMin>=0)?s.customMin:'';
+  document.getElementById('e-water').checked=!!s.hasWater;
   const invs=s.invoices||[];
   const el=document.getElementById('e-invoices');
   if(!invs.length){
@@ -2006,6 +2056,7 @@ function openEdit(id){
           <div class="fg"><input type="number" class="fc" id="ei-prev-${i}" value="${inv.prevReading}" placeholder="القراءة السابقة"></div>
           <div class="fg"><input type="number" class="fc" id="ei-curr-${i}" value="${inv.currReading}" placeholder="القراءة الحالية"></div>
         </div>
+        <div class="fg ei-water-wrap" style="display:${s.hasWater?'block':'none'};"><label class="fl" style="font-size:11px;">💧 مبلغ المياه ₪</label><input type="number" class="fc" id="ei-water-${i}" value="${inv.waterAmt>0?inv.waterAmt:''}" min="0" step="0.01" placeholder="0"></div>
       </div>`).join('');
   }
   document.getElementById('mEdit').classList.add('on');
@@ -2018,6 +2069,7 @@ function saveEdit(){
   s.customPrice=(cp&&parseFloat(cp)>0)?parseFloat(cp):null;
   const cmin=document.getElementById('e-cmin').value;
   s.customMin=(cmin!==''&&parseFloat(cmin)>=0)?parseFloat(cmin):null;
+  s.hasWater=document.getElementById('e-water').checked;
   (s.invoices||[]).forEach((inv,i)=>{
     const wk=document.getElementById('ei-week-'+i);
     if(!wk)return;
@@ -2030,6 +2082,8 @@ function saveEdit(){
     }
     inv.prevReading=parseFloat(document.getElementById('ei-prev-'+i).value||'0');
     inv.currReading=parseFloat(document.getElementById('ei-curr-'+i).value||'0');
+    const wEl=document.getElementById('ei-water-'+i);
+    if(wEl) inv.waterAmt=Math.max(0,parseFloat(wEl.value)||0);
     // الحفاظ على السعر والحد الأدنى التاريخي — لا تغيّرهما عند التعديل
     if(typeof inv.priceAtTime!=='number'||inv.priceAtTime<=0) inv.priceAtTime=price(s);
     if(typeof inv.minAtTime!=='number') inv.minAtTime=minKw(s);
@@ -2104,9 +2158,20 @@ const DEFAULT_TPL_REMINDER=`مشتركنا العزيز {name} ،
 نرجو منكم السداد في أقرب وقت ممكن لتجنب أي انقطاع.
 شكراً لتعاونكم 🙏`;
 
+// رسالة المشتركين الذين لديهم اشتراك مياه: كهرباء + مياه + الإجمالي
+const DEFAULT_TPL_WATER=`مشتركنا العزيز {name}،
+القراءة السابقة : {prev}
+القراءة الحالية : {curr}
+⚡ استهلاك الكهرباء : {cons} ك.و.س = {elecAmt} ₪
+💧 استهلاك المياه : {waterAmt} ₪
+الإجمالي : {invTotal} ₪
+{accumulatedLine}{owedLine}
+يرجى السداد في أقرب وقت ممكن ⚘`;
+function defTpl(type){return type==='reminder'?DEFAULT_TPL_REMINDER:(type==='water'?DEFAULT_TPL_WATER:DEFAULT_TPL_NORMAL);}
+
 function getTpl(type){
   const all=JSON.parse(localStorage.getItem(TPL_KEY)||'{}');
-  return all[type] || (type==='reminder'?DEFAULT_TPL_REMINDER:DEFAULT_TPL_NORMAL);
+  return all[type] || defTpl(type);
 }
 function setTpl(type,val){
   const all=JSON.parse(localStorage.getItem(TPL_KEY)||'{}');
@@ -2142,7 +2207,13 @@ function buildNormalMsg(s) {
     accumulatedLine=`المتأخر : ${accumulated.toFixed(2)} ₪\n`;
   }
 
-  return fillTpl(getTpl('normal'),{
+  const invTotal=lb.amt;
+  const owedLine=Math.abs(owed-invTotal)>0.005?`المبلغ المستحق : ${owed.toFixed(2)} ₪\n`:'';
+  return fillTpl(getTpl(s.hasWater?'water':'normal'),{
+    elecAmt:lb.elecAmt.toFixed(2),
+    waterAmt:lb.waterAmt.toFixed(2),
+    invTotal:invTotal.toFixed(2),
+    owedLine:owedLine,
     name:s.name,
     prev:last.prevReading,
     curr:last.currReading,
@@ -2177,7 +2248,8 @@ function buildReminderMsg(s) {
 let tplEditType='normal';
 function openTplEdit(type){
   tplEditType=type;
-  document.getElementById('mTpl-title').textContent = type==='reminder' ? '✏️ تعديل صيغة رسالة التذكير' : '✏️ تعديل صيغة رسالة الفاتورة';
+  document.getElementById('mTpl-title').textContent = type==='reminder' ? '✏️ تعديل صيغة رسالة التذكير' : (type==='water' ? '✏️ تعديل صيغة رسالة (كهرباء + مياه)' : '✏️ تعديل صيغة رسالة الفاتورة');
+  document.getElementById('mTpl-water-vars').style.display = type==='water' ? 'inline' : 'none';
   document.getElementById('mTpl-extra-vars').style.display = type==='reminder' ? 'inline' : 'none';
   document.getElementById('tpl-edit-text').value=getTpl(type);
   document.getElementById('mTpl').classList.add('on');
@@ -2187,7 +2259,7 @@ function saveTpl(){
   cm('mTpl');renderSMS();toast('✅ تم حفظ صيغة الرسالة');
 }
 function resetTpl(){
-  const def=tplEditType==='reminder'?DEFAULT_TPL_REMINDER:DEFAULT_TPL_NORMAL;
+  const def=defTpl(tplEditType);
   document.getElementById('tpl-edit-text').value=def;
   setTpl(tplEditType,def);
   renderSMS();toast('↺ تم استعادة الصيغة الافتراضية');
@@ -2199,8 +2271,14 @@ function renderSMS() {
   document.getElementById('sms-cnt-due').textContent = dueSubs.length;
 
   // normal preview
-  const normalPrev = subs.length ? buildNormalMsg(subs[0]) : 'أضف مشتركاً لمعاينة الرسالة';
+  const normalSub = subs.find(s=>!s.hasWater) || subs[0];
+  const normalPrev = normalSub ? buildNormalMsg(normalSub) : 'أضف مشتركاً لمعاينة الرسالة';
   document.getElementById('sms-prev-normal').textContent = normalPrev;
+
+  // water preview
+  const waterSub=subs.find(s=>s.hasWater&&(s.invoices||[]).length);
+  document.getElementById('sms-water-box').style.display=waterSub?'block':'none';
+  if(waterSub) document.getElementById('sms-prev-water').textContent=buildNormalMsg(waterSub);
 
   // reminder preview
   const reminderPrev = dueSubs.length ? buildReminderMsg(dueSubs[0]) : 'لا يوجد مشتركون متأخرون ✅';
@@ -2265,7 +2343,7 @@ function buildSmsCard(s, type) {
     <div class="pay-card-top">
       <div class="pay-av">${ini(s.name)}</div>
       <div class="pay-info">
-        <div class="pay-name">${s.name}</div>
+        <div class="pay-name">${s.name}${s.hasWater?' 💧':''}</div>
         <div class="pay-phone">${s.phone}</div>
       </div>
       <span style="font-size:13px;font-weight:800;color:${color};">${label}</span>
@@ -2311,9 +2389,12 @@ function confirmSend(){
     // detect if original first message contained the name, to allow per-subscriber name substitution
     const original=smsQueue[0].msg;
     const namePattern=smsQueue[0].name;
+    const untouched=(edited===original);
     smsQueue.forEach(item=>{
       let msg=edited;
-      if(original.includes(namePattern)){
+      if(untouched){
+        msg=item.msg; // لم يُعدَّل النص: لكل مشترك رسالته الخاصة (قراءاته ومبلغه، ومياهه إن وُجدت)
+      } else if(original.includes(namePattern)){
         msg=edited.split(namePattern).join(item.name);
       }
       window.open(`sms:${item.phone.replace(/\D/g,'')}?body=${encodeURIComponent(msg)}`,'_blank');
@@ -2642,7 +2723,7 @@ function downloadCurrentPdf(){
 
 
 // ── إصدار التطبيق ──
-const APP_VERSION = '2026-06-15-4';
+const APP_VERSION = '2026-12-10-1';
 try { localStorage.setItem('elec_app_version', APP_VERSION); } catch(e){}
 
 // ── PWA INSTALL LOGIC ──
