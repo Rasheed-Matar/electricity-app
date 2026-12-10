@@ -1,4 +1,4 @@
-const CACHE = 'elec-v5';
+const CACHE = 'elec-v6';
 const FILES = [
   './',
   './index.html',
